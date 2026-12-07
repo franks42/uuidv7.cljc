@@ -53,15 +53,15 @@
   (let [{:keys [exit out]} (run ["gen"])
         line (str/trim out)]
     (is (= 0 exit))
-    (is (re-matches #"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}" line)
-        "matches UUIDv7 hex shape with v7 nibble at position 13")))
+    (is (re-matches #"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}" line)
+        "matches UUIDv7 hex shape with version 7 and variant 10xx")))
 
 (deftest gen-format-urn
   (let [{:keys [exit out]} (run ["gen" "--format" "urn"])
         line (str/trim out)]
     (is (= 0 exit))
     (is (str/starts-with? line "urn:uuid:"))
-    (is (re-matches #"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}" line))))
+    (is (re-matches #"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}" line))))
 
 (deftest gen-format-edn
   (let [{:keys [exit out]} (run ["gen" "--format" "edn"])
@@ -80,7 +80,7 @@
       (let [{:keys [exit]} (run ["gen" "--output" out-path])]
         (is (= 0 exit))
         (let [line (str/trim (slurp out-path))]
-          (is (re-matches #"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}" line))))
+          (is (re-matches #"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}" line))))
       (finally
         (.delete (java.io.File. out-path))))))
 

@@ -1,7 +1,7 @@
 (ns com.github.franks42.uuidv7.core
   "Portable UUIDv7 generator for Clojure, ClojureScript, Babashka, nbb, and scittle.
 
-   Implements RFC 9562 Section 6.2 Method 3 (monotonic random):
+   Implements RFC 9562 Section 6.2 Method 2 (monotonic random):
    - 48-bit millisecond Unix timestamp
    - 74-bit monotonically increasing random counter
    - Sub-millisecond ordering guaranteed from a single generator

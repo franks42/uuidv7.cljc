@@ -95,9 +95,7 @@
       ;; Different generators will almost certainly have different initial random seeds
       (is (not= u1a u2a))))
 
-  (testing "Clock rollback preserves monotonicity"
-    ;; This tests the internal behavior - we can't easily simulate
-    ;; actual clock rollback, but we verify the algorithm handles it
+  (testing "Successive calls from the default generator stay ordered"
     (let [u1 (uuidv7/uuidv7)
           u2 (uuidv7/uuidv7)
           u3 (uuidv7/uuidv7)]

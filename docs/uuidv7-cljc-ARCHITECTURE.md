@@ -1,7 +1,7 @@
 # uuidv7.core — Architecture & Implementation
 
 A portable UUIDv7 generator for Clojure, ClojureScript, Babashka, nbb, and Scittle.
-Implements RFC 9562 §6.2 Method 3 (monotonic random).
+Implements RFC 9562 §6.2 Method 2 (monotonic random).
 
 ---
 
@@ -20,22 +20,27 @@ The embedded timestamp means you can extract *when* something was created direct
 
 ## RFC 9562 — The Three Methods
 
-The RFC defines three compliant approaches for populating the 74 random bits (12-bit `rand_a` + 62-bit `rand_b`):
+The 74 bits after the timestamp (12-bit `rand_a` + 62-bit `rand_b`) can be purely random. To keep IDs ordered within a millisecond, RFC 9562 §6.2 defines three methods:
 
-**Method 1: Pure Random (stateless)**
+**Baseline: Pure Random (stateless, not one of the three methods)**
 Fill all 74 bits with fresh crypto-random on every call. Zero state, trivially safe across threads and processes. But IDs generated within the same millisecond have *no guaranteed ordering* — they sort randomly within that 1ms bucket. Fine for distributed systems that don't need sub-millisecond monotonicity.
 
-**Method 2: Fixed 12-bit Counter**
-Use the 12-bit `rand_a` field as a counter (seeded randomly each new millisecond), keep `rand_b` fully random. Gives you monotonic ordering within a millisecond — but only 4,096 IDs per ms before overflow. At ~4 million IDs/sec that's enough for most workloads, but overflow requires a policy decision: block until next ms, return an error, or silently fall back to random (breaking monotonicity).
+**Method 1: Fixed Bit-Length Dedicated Counter**
+Reserve a fixed number of bits for a counter. A common choice: use the 12-bit `rand_a` field as a counter (seeded randomly each new millisecond), keep `rand_b` fully random. Gives you monotonic ordering within a millisecond — but only 4,096 IDs per ms before overflow. At ~4 million IDs/sec that's enough for most workloads, but overflow requires a policy decision: block until next ms, return an error, or silently fall back to random (breaking monotonicity).
 
-**Method 3: Monotonic Random (74-bit counter space)** ← *this implementation*
+**Method 2: Monotonic Random (74-bit counter space)** ← *this implementation*
 Seed all 74 bits randomly at each new millisecond. Within the same millisecond, increment by a random amount. The full 74-bit space gives ~1.9 × 10²² values per millisecond — effectively inexhaustible. No blocking, no spinning, no overflow in any realistic scenario. On the astronomically unlikely overflow, the implementation advances the timestamp by 1ms and reseeds, preserving monotonicity.
 
-### Why Method 3?
+**Method 3: Replace Leftmost Random Bits with Increased Clock Precision**
+Fill up to 12 bits of `rand_a` with a sub-millisecond fraction of the clock reading. IDs sort by time at a finer resolution, but the clock must provide it (`Date.now` has only milliseconds), and IDs generated within the same clock tick still need another way to stay ordered.
 
-If you're choosing UUIDv7 over v4, you almost certainly want sortable, monotonic IDs. Method 1 doesn't give you that within a millisecond. Method 2 gives it but introduces an overflow cliff at 4K/ms that demands a policy decision — block (adds latency), abort (pushes complexity to callers), or fall back to random (silently breaks the promise).
+### Why Method 2?
 
-Method 3 eliminates the tradeoff entirely. The 74-bit counter space is so vast that overflow is a theoretical concern, not a practical one. And when you increment by a random amount rather than +1, you also prevent leaking your generation rate and reduce collision risk between independent generators.
+If you're choosing UUIDv7 over v4, you almost certainly want sortable, monotonic IDs. Pure random doesn't give you that within a millisecond. Method 1 with a 12-bit counter gives it but introduces an overflow cliff at 4K/ms that demands a policy decision — block (adds latency), abort (pushes complexity to callers), or fall back to random (silently breaks the promise).
+
+Method 3 depends on a high-resolution clock, which not every target platform has.
+
+Method 2 eliminates the tradeoff entirely. The 74-bit counter space is so vast that overflow is a theoretical concern, not a practical one. And when you increment by a random amount rather than +1, you also prevent leaking your generation rate and reduce collision risk between independent generators.
 
 ---
 

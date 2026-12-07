@@ -2,7 +2,7 @@
 
 Portable UUIDv7 ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)) generator for Clojure, ClojureScript, Babashka, nbb, and scittle.
 
-Implements Method 3 (monotonic random counter) with:
+Implements Method 2 (monotonic random counter) with:
 - 48-bit millisecond Unix timestamp
 - 74-bit monotonically increasing random counter
 - Sub-millisecond ordering guaranteed from a single generator
